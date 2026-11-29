@@ -35,6 +35,8 @@ It needs a build with DEBUG_RTT, and the debug command `p` (telemetry: `p1` on, 
 pip install -r tools/requirements.txt
 python tools/rtt_monitor.py --env GD32F130C8          # RTT address read from .pio/build/<env>/firmware.elf
 python tools/rtt_monitor.py --env GD32F130C8 --csv log.csv
+python tools/rtt_console.py --env GD32F130C8 :1.5 w:1  # text only: boot output, then the IMU IDs
+python tools/board_id.py                                # which MCU / env is this board? read protection?
 ```
 Lines typed in the console are sent to the board (`?`, `i`, `o`...). Only one program can use the ST-Link at a time: stop the PlatformIO RTT task/monitor first.<br>
 
