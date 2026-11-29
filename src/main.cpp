@@ -20,21 +20,9 @@
   int debug = 0;
 #endif
 
-#ifdef MPU6050
-  #include "Mpu6050.h"
-  Mpu6050 mpu;
-  #define IMU MPU6050
-#endif
-
-#ifdef ICM20948
-  #include <Adafruit_ICM20948.h>
-  #include <Adafruit_ICM20X.h>
-  Adafruit_ICM20948 mpu;
-  #define IMU ICM20948
-#endif
-
 #ifdef IMU
-  #include "ImuSample.h"
+  #include "Imu.h"
+  Imu imuDevice;                       // finds the chip from its WHO_AM_I (see Imu.h)
   int imu_found = 0;
   ImuSample imu;                       // latest IMU sample
 
@@ -47,8 +35,8 @@
 
 #if defined(IMU) && defined(DEBUG_SERIAL)
   #include <Wire.h>
-  // Read the ID registers directly, before (and independently of) the library's
-  // own chip check, to identify the IMU and tell a bus problem from a wrong ID:
+  // Read the ID registers directly, before (and independently of) the driver's
+  // detection, to identify an unknown IMU and tell a bus problem from a wrong ID:
   //   0x75: WHO_AM_I of the MPU6050 family (MPU6050 0x68, ICM-20689 0x98, ...)
   //   0x00: WHO_AM_I of the ICM-20x48 family (ICM-20618, ICM-20948)
   static int readImuReg(uint8_t addr, uint8_t reg){
@@ -200,12 +188,7 @@ void setup(){
       probeImu();                                    // prints the IMU IDs even if begin() rejects the chip
       commander.add('w',onCmdWhoAmI,"IMU WHO_AM_I");
     #endif
-    #ifdef MPU6050
-    if (!mpu.begin()){
-    #endif
-    #ifdef ICM20948
-    if (!mpu.begin_I2C()){
-    #endif
+    if (!imuDevice.begin()){
       digitalWrite(LED_RED_PIN,HIGH);
       #ifdef DEBUG_SERIAL
       DEBUG_SERIAL.println(F("Failed to find IMU chip"));
@@ -213,7 +196,10 @@ void setup(){
     }else{
       digitalWrite(LED_GREEN_PIN,HIGH);
       #ifdef DEBUG_SERIAL
-      DEBUG_SERIAL.println(F("IMU found!"));
+      DEBUG_SERIAL.print(F("IMU found: "));
+      DEBUG_SERIAL.print(imuDevice.name());
+      DEBUG_SERIAL.print(F(" @0x"));
+      DEBUG_SERIAL.println(imuDevice.address(), HEX);
       #endif
       imu_found = 1;
     }
@@ -290,16 +276,7 @@ void loop(){
     if (imu_found && (millis() - iTimeImu >= TIME_IMU)){
       iTimeImu += TIME_IMU;
       if (millis() - iTimeImu >= TIME_IMU) iTimeImu = millis();   // fell behind (e.g. at boot): resync, don't burst
-      #ifdef MPU6050
-        mpu.read(imu);                      // one 14-byte I2C read
-      #endif
-      #ifdef ICM20948
-        sensors_event_t accel, gyro, temp;
-        mpu.getEvent(&accel, &gyro, &temp); // one I2C burst instead of three
-        imu.ax = accel.acceleration.x; imu.ay = accel.acceleration.y; imu.az = accel.acceleration.z;
-        imu.gx = gyro.gyro.x;          imu.gy = gyro.gyro.y;          imu.gz = gyro.gyro.z;
-        imu.temp = temp.temperature;
-      #endif
+      imuDevice.read(imu);                  // one 14-byte I2C read
 
       #ifdef AHRS
         filter.updateIMU(imu.gx * 57.29578f,

@@ -8,7 +8,8 @@
 //   HOVER_SERIAL      Send commands to the mainboard and receive feedback
 //   TEST              Send test commands to the mainboard (needs HOVER_SERIAL)
 //   REMOTE            433Mhz receiver
-//   MPU6050 / ICM20948, AHRS
+//   IMU_MPU, IMU_ICM20X48  IMU register families, chip detected at boot (see Imu.h)
+//   AHRS              Pitch/roll from the IMU (Madgwick filter)
 
 // Debug output stream. Defined here, not as a build flag, because libraries
 // (e.g. Adafruit BusIO) use their own DEBUG_SERIAL macro.
@@ -40,8 +41,13 @@
   #define REMOTE_BUTTON4 6637800        // Does nothing for now
 #endif 
 
-#if (defined(MPU6050) + defined(ICM20948)) > 1
-  #error Only one IMU is allowed
+#if defined(MPU6050) || defined(ICM20948)
+  #error "-D MPU6050 / -D ICM20948 were replaced by -D IMU_MPU / -D IMU_ICM20X48 (see platformio.ini)"
+#endif
+
+// IMU: any enabled register family; the chip is detected at boot
+#if defined(IMU_MPU) || defined(IMU_ICM20X48)
+  #define IMU
 #endif
 
 #endif //  CONFIG_H

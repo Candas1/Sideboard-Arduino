@@ -66,7 +66,7 @@ Mainboard with hoverboard-firmware-hack-FOC, sideboard on its sideboard connecto
 
 ### 4. IMU identification (most important for the next steps)
 
-Enable `-D MPU6050` (keep `DEBUG_RTT`). Flash and read the boot output, or type `w`.
+Enable `-D IMU_MPU` and `-D IMU_ICM20X48` (keep `DEBUG_RTT`). Flash and read the boot output, or type `w`.
 Repeat for **every board / IMU variant you have**.
 
 - `IMU @0x68: reg 0x75=0x?? reg 0x00=0x??` → note both values.
@@ -77,9 +77,9 @@ Repeat for **every board / IMU variant you have**.
 |---|---|---|---|---|---|---|
 | GD32F130C6 | MPU6050 | 0x68 | 0x68 | 0xFD | ❌ Adafruit, ✅ raw driver (#20) | Needs `-D PIN_WIRE_SDA=PB7 -D PIN_WIRE_SCL=PB6` (the C6 variant defaults Wire to PF6/PF7: `no ACK` at both addresses without it). `begin()` then fails because of GD32 core Wire bugs, see results log. |
 
-### 5. IMU data and pitch (MPU6050 + AHRS)
+### 5. IMU data and pitch (IMU + AHRS)
 
-Enable `-D MPU6050` and `-D AHRS` (C8 boards; on STM32F103C6 this does not fit in flash yet).
+Enable the IMU families and `-D AHRS` (C8 boards; on STM32F103C6 this does not fit in flash yet).
 
 1. `rtt_monitor.py`: tilt the board, `pitch` / `roll` follow, `gx..gz` react to rotation, `az` ≈ 9.8 at rest.
 2. `tx_pitch` = pitch × 100, `tx_dpitch` follows the rotation speed, `tx_sensors` bit 2 = 1 (IMU OK).
@@ -120,9 +120,9 @@ compared with older builds (LEDs, UART, remote interrupt, IMU, RTT), note it her
 
 ## Next steps after the tests (context)
 
-- **IMU plan:** raw-register driver for the MPU6050 family (WHO_AM_I at 0x75:
-  MPU6050, 6050A/C, 6052C, ICM-20689; the ICM-20618/20948 family uses 0x00 and
-  banked registers), fixed-point complementary filter (pitch/roll in deg×100), integer
+- **IMU plan:** done: raw-register driver with detection from WHO_AM_I (MPU family at
+  0x75: MPU6050, MPU6052C, ICM-20689; ICM-20x48 family at 0x00: ICM-20618, ICM-20948).
+  Next: fixed-point complementary filter (pitch/roll in deg×100), integer
   telemetry. Goal: drop Madgwick + soft-float + libm (~10 KB) so IMU + AHRS fits on
   STM32F103C6. No DMP (owner's choice).
 - **Flash:** each CI run has a size table per component and a `size-summary` job
