@@ -79,6 +79,8 @@ Repeat for **every board / IMU variant you have**.
 | STM32F103C6 | MPU6050 | 0x68 | 0x68 | 0x81 | ✅ raw driver (#20) | |
 | STM32F103C8 env (GD32F103C8 board) | MPU6052C | 0x68 | 0x72 | 0x85 | ✅ raw driver with 0x72 (#20) | |
 | GD32F130C6 | MPU6050A (ICM-20689) | 0x68 | 0x98 | 0xC0 | ✅ raw driver with 0x98 (#20) | |
+| GD32F130C6, GD32F130C8 (x3) | ICM-20618 ("IC2618") | 0x68 | 0x00 | 0xA0 | ✅ ICM-20x48 family (#22) | WHO_AM_I is reg 0x00 (bank 0) |
+| GD32F130C6 (Bluetooth board) | MPU6050 | 0x68 | 0x68 | 0x81 | ✅ (#22) | |
 
 ### 5. IMU data and pitch (MPU6050 + AHRS)
 
@@ -127,6 +129,12 @@ compared with older builds (LEDs, UART, remote interrupt, IMU, RTT), note it her
 | 2026-11-29 | same board, STM32F103C8 env | Boot + MPU6052C | ✅ | WHO_AM_I 0x72 @0x68, reg 0x00=0x85. Rejected by the 0x68-only check, accepted after adding 0x72 (PR #20). At rest `|a|` ≈ 9.8 m/s², gyro bias < 0.06 rad/s, temperature 19 °C with the MPU-6500 formula (34 °C with the MPU6050 one). With AHRS: tilt pitch −44…+54°, roll up to 133°, back to rest values. Flash 33636 B. |
 | 2026-11-29 | GD32F130C6 (second board, 2 extra LEDs, IMU marked MPU6050A) | ST-Link | ⚠️ | After swapping boards the ST-Link hung (`read version failed` in OpenOCD, no probe in pyOCD): fixed by unplugging/replugging its USB. |
 | 2026-11-29 | same board | Raw driver + ICM-20689 | ✅ | WHO_AM_I 0x98 @0x68, reg 0x00=0xC0 (not ICM-20948: that would be 0xEA at reg 0x00). Accepted after adding 0x98 (PR #20). With AHRS (24360 B): at rest `|a|` ≈ 10.0 m/s², 21.9 °C; tilt pitch −67…+85°, roll −101…+72°. Extra LEDs: pins not identified yet. |
+| 2026-11-29 | GD32F130C6 + ICM-20618 ("IC2618") | IMU | ✅ with PR #22 | WHO_AM_I 0xA0 at bank-0 reg 0x00 (0x00 at 0x75): ICM-20x48 family, asleep after power-up. Detected by the new driver; gyro scale checked on a 78° tilt (gyro integral / accel angle = 0.96). |
+| 2026-11-29 | GD32F130C8 + ICM-20618 (433 MHz receiver) | IMU, LEDs | ✅ / ⚠️ | ICM-20618 detected (PR #22). Green LED stays off although PB9 reads 1: probably wired to another pin, not found yet. After a flash during an I2C read the IMU held SDA low (I2C0 busy) until a power cycle. |
+| 2026-11-29 | same board | Remote (REMOTE) | ✅ | Receiver on PC15 works (noise toggles the pin). Codes 6575745 / 6575746 / 6575748 / 6575752 (base 6575744 + 1/2/4/8, 24 bit, protocol 1): a different remote than `REMOTE_BUTTON1..4` in config.h (base 6637792). One 8-bit noise frame seen. |
+| 2026-11-29 | GD32F130C8 + ICM-20618 (read-protected) | IMU | ✅ | Unlocked (`stm32f1x unlock 0`, FMC_OBSTAT 0x02 -> 0x00), ICM-20618 detected. The first I2C read at boot failed once. |
+| 2026-11-29 | GD32F130C8 + ICM-20618 | IMU | ✅ | ICM-20618 detected. |
+| 2026-11-29 | GD32F130C6 + MPU6050, Bluetooth module (advertises "Tao Tao Motor") | SWD, IMU | ✅ | No SWD until GND was taken elsewhere: the GND point of the connector used had no continuity to the MCU VSS. Read-protected (0x02), unlocked; MPU6050 detected (PR #22). The BT module keeps its own firmware; connecting from a phone failed (vendor app/protocol?). The old MCU firmware had USART0 enabled (BT link?). |
 
 ## Next steps after the tests (context)
 
