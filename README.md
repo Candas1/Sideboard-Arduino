@@ -69,7 +69,7 @@ This is a very early development so it requires more testing and documentation.<
 | Usart command send       |✔️        |✔️       |                          |
 | Usart feedback receive   |✔️        |✔️       |                          |
 | 433mhz remote            |✔️        |✔️       |                          |
-| MPU6050 raw data         |✔️ (to retest)|✔️       | Own raw-register driver (no repeated start, which GD32 Wire does not handle). STM32 tested with the old Adafruit driver |
+| MPU6050 raw data         |✔️        |✔️       | Own raw-register driver (no repeated start, which GD32 Wire does not handle) |
 | MPU6050A raw data        |           |          | Different WHOAMI        |
 | MPU6050C raw data        |✔️        |          |                          |
 | MPU6052C raw data        |❌        |❌       | Requires [I2C single byte](https://github.com/EFeru/hoverboard-sideboard-hack-STM/pull/10) |
