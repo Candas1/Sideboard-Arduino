@@ -72,7 +72,7 @@ This is a very early development so it requires more testing and documentation.<
 | MPU6050 raw data         |✔️        |✔️       | Own raw-register driver (no repeated start, which GD32 Wire does not handle) |
 | MPU6050A raw data        |           |          | Different WHOAMI        |
 | MPU6050C raw data        |✔️        |          |                          |
-| MPU6052C raw data        |❌        |❌       | Requires [I2C single byte](https://github.com/EFeru/hoverboard-sideboard-hack-STM/pull/10) |
+| MPU6052C raw data        |✔️        |          | Same driver (WHO_AM_I 0x72), MPU-6500 temperature formula. Tested on a GD32F103C8 board with the STM32F103C8 env |
 | ICM-20X raw data         |         |          | Try [this](https://github.com/adafruit/Adafruit_ICM20X)                         |
 | Pitch/Roll angle calculation    | 🚧          | ✔️         | [Adafruit_AHRS](https://github.com/adafruit/Adafruit_AHRS) Madgwick, fits on GD32F130C6 with MPU6050 |
 | SimpleFOC trapezoidal    |        |          | Needs a new GD32 driver (work in progress [here](https://github.com/Candas1/Arduino-FOC/tree/master/src))<br> Should already work on STM32 splitboards                         |
