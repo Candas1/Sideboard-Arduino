@@ -75,7 +75,7 @@ Repeat for **every board / IMU variant you have**.
 
 | Env | IMU marking | Addr | reg 0x75 | reg 0x00 | `begin()` | Notes |
 |---|---|---|---|---|---|---|
-| | | | | | | |
+| GD32F130C6 | MPU6050 | 0x68 | 0x68 | 0xFD | ❌ Adafruit, ✅ raw driver (#20) | Needs `-D PIN_WIRE_SDA=PB7 -D PIN_WIRE_SCL=PB6` (the C6 variant defaults Wire to PF6/PF7: `no ACK` at both addresses without it). `begin()` then fails because of GD32 core Wire bugs, see results log. |
 
 ### 5. IMU data and pitch (MPU6050 + AHRS)
 
@@ -109,7 +109,14 @@ compared with older builds (LEDs, UART, remote interrupt, IMU, RTT), note it her
 
 | Date | Env | Test | Result | Notes |
 |---|---|---|---|---|
-| | | | | |
+| 2026-11-29 | GD32F130C6 (GD32F130C6T6, MPU6050 board) | 0. Flash | ✅ | SWD wiring of this board differed from what was expected; after rewiring, OpenOCD upload + verify OK. Build: 8836 B flash / 1732 B RAM. |
+| 2026-11-29 | GD32F130C6 | 1. Boot LEDs | ⚠️ | Red, green, yellow on for 0.5 s at power-up; **both blue LEDs (PB4 UP, PB5 DOWN) stay off**. Hardware, not firmware: with the core halted, PB4/PB5 are push-pull outputs (CTL=01), forced high via GPIOB_BOP, ISTAT reads 1, LEDs still off. Check LED/transistor/resistor and the blue LEDs' supply on this board. |
+| 2026-11-29 | GD32F130C6 | 1. No-feedback blink | ✅ | Yellow alone blinks fast with no mainboard. |
+| 2026-11-29 | GD32F130C6 | 1. Console | ✅ | `Hoverboard Serial v1.0` in the RTT buffer; `?` lists p/i/o; `p1` header + `$T` every 20 ms; `p0` stops. `rx_frames`=0 (no mainboard). |
+| 2026-11-29 | GD32F130C6 | Optical sensors | — | Not testable: sensors removed from this board. `s1`=`s2`=1 at rest. |
+| 2026-11-29 | GD32F130C6 | 4. IMU pins | ❌ | Variant `GD32F130C6_GENERIC` puts Wire on PF6/PF7 (C8 variant: PB6/PB7). Board IMU is on PB6/PB7 (`MPU_SCL`/`MPU_SDA`). With `-D PIN_WIRE_SDA=PB7 -D PIN_WIRE_SCL=PB6` the direct register reads work. |
+| 2026-11-29 | GD32F130C6 | 4. `mpu.begin()` | ❌ | GD32 core Wire (`libraries/Wire/src/utility/twi.cpp`), measured with a temporary debug build: (1) zero-length `endTransmission()` (BusIO `detected()`) returned 2 (NACK) right after the 0x69 probe although the chip is at 0x68; `i2c_master_transmit()` does not clear AERR after a NACK, likely cause. (2) Repeated start is broken: after `endTransmission(false)` the bus stays busy (no STOP), `i2c_master_receive()` returns `I2C_BUSY` from `_i2c_busy_wait()`, `requestFrom()` still returns 1 but no byte is available, and the bus stays stuck (later reads: `no ACK`). Adafruit BusIO uses both, so `begin()` cannot work on GD32 with this core. Write + STOP + read (as in `readImuReg`) works. |
+| 2026-11-29 | GD32F130C6 | 4./5. Raw MPU6050 driver (PR #20, with #19 pins) | ✅ | `IMU found!`, `w` still answers after init. Rest: `az` ≈ 10.45 m/s², pitch ≈ −1.7°, roll ≈ −1.3°, pitch noise ±0.3°, gyro X bias ≈ −0.1 rad/s. MPU6050 + AHRS fits on C6 (24320 B flash, 2092 B RAM). Tilt by hand 20 s: pitch −15…+85°, roll ±180°, back to ~0° at the end; `tx_pitch` = pitch×100, `tx_dpitch` follows `gy`, `tx_sensors` = 7 (bit 2 IMU OK). |
 
 ## Next steps after the tests (context)
 
