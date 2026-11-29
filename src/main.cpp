@@ -21,8 +21,8 @@
 #endif
 
 #ifdef MPU6050
-  #include <Adafruit_MPU6050.h>
-  Adafruit_MPU6050 mpu;
+  #include "Mpu6050.h"
+  Mpu6050 mpu;
   #define IMU MPU6050
 #endif
 
@@ -34,9 +34,9 @@
 #endif
 
 #ifdef IMU
-  Adafruit_Sensor *mpu_temp, *mpu_accel, *mpu_gyro;
+  #include "ImuSample.h"
   int imu_found = 0;
-  sensors_event_t accel, gyro, temp;   // latest IMU sample
+  ImuSample imu;                       // latest IMU sample
 
   #ifdef AHRS
     #include "Adafruit_AHRS_Madgwick.h"
@@ -130,9 +130,9 @@ void printTelemetry(){
   TELEM(digitalRead(SENSOR1_PIN));
   TELEM(digitalRead(SENSOR2_PIN));
   #ifdef IMU
-    TELEMF(accel.acceleration.x); TELEMF(accel.acceleration.y); TELEMF(accel.acceleration.z);
-    TELEMF(gyro.gyro.x);          TELEMF(gyro.gyro.y);          TELEMF(gyro.gyro.z);
-    TELEMF(temp.temperature);
+    TELEMF(imu.ax); TELEMF(imu.ay); TELEMF(imu.az);
+    TELEMF(imu.gx); TELEMF(imu.gy); TELEMF(imu.gz);
+    TELEMF(imu.temp);
     #ifdef AHRS
       TELEMF(filter.getRoll()); TELEMF(filter.getPitch()); TELEMF(filter.getYaw());
     #endif
@@ -216,21 +216,6 @@ void setup(){
       DEBUG_SERIAL.println(F("IMU found!"));
       #endif
       imu_found = 1;
-
-      mpu_temp = mpu.getTemperatureSensor();
-      #ifdef DEBUG_SERIAL
-        mpu_temp->printSensorDetails();
-      #endif
-
-      mpu_accel = mpu.getAccelerometerSensor();
-      #ifdef DEBUG_SERIAL
-        mpu_accel->printSensorDetails();
-      #endif
-
-      mpu_gyro = mpu.getGyroSensor();
-      #ifdef DEBUG_SERIAL
-        mpu_gyro->printSensorDetails();
-      #endif
     }
   #endif //IMU 
 
@@ -305,15 +290,24 @@ void loop(){
     if (imu_found && (millis() - iTimeImu >= TIME_IMU)){
       iTimeImu += TIME_IMU;
       if (millis() - iTimeImu >= TIME_IMU) iTimeImu = millis();   // fell behind (e.g. at boot): resync, don't burst
-      mpu.getEvent(&accel, &gyro, &temp);   // one I2C burst instead of three
+      #ifdef MPU6050
+        mpu.read(imu);                      // one 14-byte I2C read
+      #endif
+      #ifdef ICM20948
+        sensors_event_t accel, gyro, temp;
+        mpu.getEvent(&accel, &gyro, &temp); // one I2C burst instead of three
+        imu.ax = accel.acceleration.x; imu.ay = accel.acceleration.y; imu.az = accel.acceleration.z;
+        imu.gx = gyro.gyro.x;          imu.gy = gyro.gyro.y;          imu.gz = gyro.gyro.z;
+        imu.temp = temp.temperature;
+      #endif
 
       #ifdef AHRS
-        filter.updateIMU(gyro.gyro.x * 57.29578f, 
-                         gyro.gyro.y * 57.29578f,
-                         gyro.gyro.z * 57.29578f,
-                         accel.acceleration.x, 
-                         accel.acceleration.y,
-                         accel.acceleration.z);
+        filter.updateIMU(imu.gx * 57.29578f,
+                         imu.gy * 57.29578f,
+                         imu.gz * 57.29578f,
+                         imu.ax,
+                         imu.ay,
+                         imu.az);
       #endif
     }
   #endif //IMU
@@ -388,7 +382,7 @@ void loop(){
       #ifdef AHRS
         if (imu_found){
           hoverserial.setPitch((int16_t)(filter.getPitch() * 100.0f),             // [deg*100]
-                               (int16_t)CLAMP(gyro.gyro.y * 57.29578f * 16.4f, -32768.0f, 32767.0f)); // raw LSB at 2000 deg/s
+                               (int16_t)CLAMP(imu.gy * 57.29578f * 16.4f, -32768.0f, 32767.0f)); // raw LSB at 2000 deg/s
         }
       #endif
     #endif
