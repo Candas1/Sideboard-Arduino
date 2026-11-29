@@ -1,9 +1,11 @@
 # Hardware test plan (dev branch)
 
-Everything on `dev` builds in CI, but **nothing has been tested on hardware yet**.
-This file is the checklist for the first test session, and the place to write the
-results down (fill the tables, commit them). It is written so that someone, or a
-Claude session, without the history of the earlier work can follow it.
+This file is the hardware test checklist, the place to write the results down (fill
+the tables, commit them), and the bench know-how gathered so far. It is written so
+that someone, or a Claude session, without the history of the earlier work can follow it.
+A first session (Nov 2026) tested about 10 boards (GD32F130C6/C8, STM32F103C6/C8,
+GD32F103C8) with 5 IMU types: see the results log, the pitfalls and the next steps.
+A complete re-test of `dev` is planned.
 
 ## Setup
 
@@ -19,6 +21,56 @@ Claude session, without the history of the earlier work can follow it.
 Features are enabled in `platformio.ini`, section `[features]` (comment a line to
 disable). Default: `DEBUG_RTT`, `HOVER_SERIAL`. `TEST` is off on purpose: it makes the
 mainboard's motors move (±50).
+A firmware for any of the tested boards: `-D IMU_MPU -D IMU_ICM20X48 -D AHRS` (the IMU
+is detected at boot), plus `-D REMOTE` on boards with a 433 MHz receiver. Without
+editing `platformio.ini`: set the extra flags in the `PLATFORMIO_BUILD_FLAGS`
+environment variable, e.g. `$env:PLATFORMIO_BUILD_FLAGS="-D IMU_MPU -D IMU_ICM20X48 -D AHRS"`
+(PowerShell), then `pio run -e <env> -t upload`.
+
+## Bench procedures and pitfalls
+
+Found during the first test sessions (Nov 2026, about 10 boards).
+
+**Identify the board first:** `python tools/board_id.py` (read-only) prints the MCU
+family, flash size, read protection and the env to use. Boards are not always what
+they are sold as: one "GD32F130C8" board had an F103-family MCU (probably GD32F103C8,
+F103 GPIO map). Flashing the GD32F130C8 env on it gives a HardFault in the first
+`pinMode()` (bus fault at 0x48000020) before RTT starts; the `STM32F103C8` env works.
+
+| MCU | DEV_ID | Flash | GPIOA at | Env |
+|---|---|---|---|---|
+| GD32F130C6 | 0x410 | 32 KB | 0x48000000 | GD32F130C6 |
+| GD32F130C8 | 0x410 | 64 KB | 0x48000000 | GD32F130C8 |
+| STM32F103C6 | 0x412 | 32 KB | 0x40010800 | STM32F103C6 |
+| STM32F103C8 | 0x410 | 64 KB | 0x40010800 | STM32F103C8 (Cortex-M3 r1p1) |
+| GD32F103C8 | 0x410 | 64 KB | 0x40010800 | STM32F103C8 (Cortex-M3 r2p1) |
+
+**Read protection:** many boards with their original firmware are read-protected
+(the flash cannot be read, so the original firmware cannot be saved). Removing it
+erases the whole flash, original firmware included, for good:
+`openocd -f interface/stlink.cfg -c "transport select swd" -f target/stm32f1x.cfg -c init -c "reset halt" -c "stm32f1x unlock 0" -c "reset halt" -c exit`
+(works on GD32F130 and STM32F103). An unprotected board has usually been flashed
+before (e.g. with an older version of this firmware).
+
+**No SWD connection** (`Get IDCODE error`, OpenOCD `init mode failed`, target voltage OK):
+- check SWDIO = PA13 (pin 34) and SWCLK = PA14 (pin 37) on the MCU (LQFP48);
+- check **GND continuity to an MCU VSS pin** (23, 35, 47): on the Bluetooth board the
+  GND point of the connector used was not connected to the MCU; GND taken elsewhere worked;
+- the MCU may be held in reset (NRST, pin 7, should be ~3.3 V), or the running firmware
+  may disable SWD: then connect while holding NRST low.
+
+**ST-Link not found** (pyOCD `No connected debug probes`, OpenOCD `read version failed`
+or `open failed`): it happens after swapping boards. Running OpenOCD once (`init`)
+sometimes brings it back for pyOCD; otherwise unplug/replug its USB.
+
+**I2C bus stuck after a flash:** if the MCU is reset in the middle of an IMU read,
+the IMU can hold SDA low (I2C busy, `no ACK` at 0x68/0x69 although it worked before).
+Only a power cycle helps today (see next steps). Once, the very first I2C read after
+power-up also failed.
+
+**Scripted console:** `python tools/rtt_console.py --env <env> :1.5 w:1 p1:20 p0:0.3`
+prints the boot output, the IMU IDs, then 20 s of telemetry (redirect it to a file
+to analyse a tilt test). `tools/rtt_monitor.py` is the live plot.
 
 ## Debug console (RTT)
 
@@ -141,14 +193,44 @@ compared with older builds (LEDs, UART, remote interrupt, IMU, RTT), note it her
 
 ## Next steps after the tests (context)
 
-- **IMU plan:** done: raw-register driver with detection from WHO_AM_I (MPU family at
-  0x75: MPU6050, MPU6052C, ICM-20689; ICM-20x48 family at 0x00: ICM-20618, ICM-20948).
-  Next: fixed-point complementary filter (pitch/roll in deg×100), integer
-  telemetry. Goal: drop Madgwick + soft-float + libm (~10 KB) so IMU + AHRS fits on
-  STM32F103C6. No DMP (owner's choice).
-- **Flash:** each CI run has a size table per component and a `size-summary` job
-  comparing with `dev`. stm32duino#3117 (merged upstream, unreleased) saves ~2.1 KB
-  more on STM32 once released.
+- **IMU:** done. Raw-register driver with detection from WHO_AM_I (#20, #22): MPU
+  family at 0x75 (MPU6050/6050C 0x68, MPU6052C 0x72, ICM-20689 0x98) and ICM-20x48
+  family at bank-0 0x00 (ICM-20618 0xA0, ICM-20948 0xEA, the latter not tested on
+  hardware). No DMP, no magnetometer (owner's choice: not useful on a hoverboard).
+- **Tilt (AHRS):** done in float, no fixed point needed (#24): complementary filter
+  with gyro bias learning instead of Madgwick, no yaw. Checked at rest only (learnt
+  bias matches the gyro, angle within 0.1° of the accelerometer after ~30 s).
+  **To do: a repeatable tilt test** (same motion every time, e.g. a hinged board or a
+  servo; telemetry saved with `rtt_console.py` / `rtt_monitor.py --csv`) to check the
+  response and the behaviour under accelerations, then tune `TILT_TIME_CONSTANT` and
+  `TILT_BIAS_TIME_CONSTANT` (config.h) on a real hoverboard. The bias takes ~20–30 s
+  to be learnt after power-up (could be faster at start).
+- **Flash:** everything enabled (REMOTE + both IMU families + AHRS + RTT + serial)
+  fits everywhere; tightest is STM32F103C6, 31112 / 32768 B. Largest part there is the
+  framework's I2C stack (HAL I2C + Wire ≈ 7.5 KB), then the rest of the core/HAL; our
+  IMU code is ~1.3 KB, the filter 0.4 KB. Each CI run has a size table per component
+  and a `size-summary` job comparing with `dev`. stm32duino#3117 (merged upstream,
+  unreleased) saves ~2.1 KB more on STM32 once released.
+- **I2C robustness (open):** recover a stuck bus at boot (clock SCL up to 9 times
+  before `Wire.begin()`) and retry the WHO_AM_I read (see pitfalls above).
+- **GD32 core Wire bugs (found, not reported upstream; owner's choice):** repeated
+  start (`endTransmission(false)`) leaves the bus busy and `requestFrom()` returns no
+  data; a NACK in `i2c_master_transmit()` does not clear AERR. The driver avoids both.
+- **Green LED (open):** on the GD32F130C8 board with the 433 MHz receiver the green
+  LED stays off although PB9 is driven high. LEDs are on LED boards powered with 15 V
+  (pinout: LED1 PA0, LED2 PB9, LED3 PB8, LED4 PB5, LED5 PB4), so with SWD 3.3 V only
+  some may not light; check with 15 V before searching another pin. Same question for
+  the blue LEDs (PB4/PB5) of the first GD32F130C6 board.
+- **Remote:** codes stay fixed in `config.h` (owner's choice: no learning mode). Each
+  remote has its own 20-bit ID + 4 button bits (EV1527-type): read them with `r`.
+- **Bluetooth board (open):** CC2541 module (Changzhou Sound Dragon W535-01, FW 3.1,
+  advertises "TaoTao Motor") on USART0 = PA9 TX / PA10 RX. GATT: f439fa20 (fa23 write,
+  fa24 notify: serial-like?), 0f551a00 (proprietary), TI OAD. A PC connected once and
+  read everything, later connections dropped; baud rate unknown. Reflashing the
+  CC2541 (HM-10-like firmware) needs a CC Debugger or CCLib (Arduino).
+- **Ideas for the spare boards:** motor vibration logger for SimpleFOC tests (IMU at
+  a few hundred Hz over RTT), reference tachometer with an optical fork, GD32 test
+  boards for core bugs, robot/kart controller sending commands to FOC mainboards.
 - **Kept on purpose:** `MPU_SCL`/`MPU_SDA` in `defines.h` (not wired to `Wire` yet).
 - **Ideas:** LED pins all have timer PWM (both MCUs) for dimming or driving
   H-bridge/BLDC driver inputs (tap the MCU side, the LED outputs are 15 V low-side);
