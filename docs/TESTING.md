@@ -76,6 +76,7 @@ Repeat for **every board / IMU variant you have**.
 | Env | IMU marking | Addr | reg 0x75 | reg 0x00 | `begin()` | Notes |
 |---|---|---|---|---|---|---|
 | GD32F130C6 | MPU6050 | 0x68 | 0x68 | 0xFD | ❌ Adafruit, ✅ raw driver (#20) | Needs `-D PIN_WIRE_SDA=PB7 -D PIN_WIRE_SCL=PB6` (the C6 variant defaults Wire to PF6/PF7: `no ACK` at both addresses without it). `begin()` then fails because of GD32 core Wire bugs, see results log. |
+| STM32F103C6 | MPU6050 | 0x68 | 0x68 | 0x81 | ✅ raw driver (#20) | |
 
 ### 5. IMU data and pitch (MPU6050 + AHRS)
 
@@ -117,6 +118,9 @@ compared with older builds (LEDs, UART, remote interrupt, IMU, RTT), note it her
 | 2026-11-29 | GD32F130C6 | 4. IMU pins | ❌ | Variant `GD32F130C6_GENERIC` puts Wire on PF6/PF7 (C8 variant: PB6/PB7). Board IMU is on PB6/PB7 (`MPU_SCL`/`MPU_SDA`). With `-D PIN_WIRE_SDA=PB7 -D PIN_WIRE_SCL=PB6` the direct register reads work. |
 | 2026-11-29 | GD32F130C6 | 4. `mpu.begin()` | ❌ | GD32 core Wire (`libraries/Wire/src/utility/twi.cpp`), measured with a temporary debug build: (1) zero-length `endTransmission()` (BusIO `detected()`) returned 2 (NACK) right after the 0x69 probe although the chip is at 0x68; `i2c_master_transmit()` does not clear AERR after a NACK, likely cause. (2) Repeated start is broken: after `endTransmission(false)` the bus stays busy (no STOP), `i2c_master_receive()` returns `I2C_BUSY` from `_i2c_busy_wait()`, `requestFrom()` still returns 1 but no byte is available, and the bus stays stuck (later reads: `no ACK`). Adafruit BusIO uses both, so `begin()` cannot work on GD32 with this core. Write + STOP + read (as in `readImuReg`) works. |
 | 2026-11-29 | GD32F130C6 | 4./5. Raw MPU6050 driver (PR #20, with #19 pins) | ✅ | `IMU found!`, `w` still answers after init. Rest: `az` ≈ 10.45 m/s², pitch ≈ −1.7°, roll ≈ −1.3°, pitch noise ±0.3°, gyro X bias ≈ −0.1 rad/s. MPU6050 + AHRS fits on C6 (24320 B flash, 2092 B RAM). Tilt by hand 20 s: pitch −15…+85°, roll ±180°, back to ~0° at the end; `tx_pitch` = pitch×100, `tx_dpitch` follows `gy`, `tx_sensors` = 7 (bit 2 IMU OK). |
+| 2026-11-29 | STM32F103C6 (DEV_ID 0x412, 32 KB, marking "FEB") | Unlock | ✅ | Read protection was on (FLASH_OBR RDPRT=1): `stm32f1x unlock 0` (mass erase, stock firmware lost). |
+| 2026-11-29 | STM32F103C6 | 4. Raw MPU6050 driver (PR #20) | ✅ | WHO_AM_I 0x68 @0x68, reg 0x00=0x81, `IMU found!`, `w` OK after init. Rest: `az` ≈ 9.2 m/s², gyro bias < 0.07 rad/s. Tilt by hand: gravity moves between `az` and `ay`; gyro saturates at ±8.7 rad/s (±500 °/s range). Flash 26248 B; with `AHRS` it overflows by 544 B. |
+| 2026-11-29 | STM32F103C6 | Optical sensors | ⚠️ | `s1`=`s2`=0 at rest; while covering them by hand: `s1`=1 for 28 samples, `s2`=1 for 22 (of 751), short pulses rather than a steady 1. `tx_sensors` bits 0/1 follow. To check what "covered" should read. |
 
 ## Next steps after the tests (context)
 
