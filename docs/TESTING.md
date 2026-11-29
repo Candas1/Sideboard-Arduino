@@ -137,7 +137,7 @@ compared with older builds (LEDs, UART, remote interrupt, IMU, RTT), note it her
 | 2026-11-29 | GD32F130C8 + ICM-20618 | IMU | ✅ | ICM-20618 detected. |
 | 2026-11-29 | GD32F130C6 + MPU6050, Bluetooth module (advertises "Tao Tao Motor") | SWD, IMU | ✅ | No SWD until GND was taken elsewhere: the GND point of the connector used had no continuity to the MCU VSS. Read-protected (0x02), unlocked; MPU6050 detected (PR #22). The BT module keeps its own firmware; connecting from a phone failed (vendor app/protocol?). The old MCU firmware had USART0 enabled (BT link?). |
 | 2026-11-29 | GD32F130C6 Bluetooth board, follow-up | BLE | ⚠️ | From the PC (bleak): module 98:5D:AD:09:90:B5, Device Information = Changzhou Sound Dragon W535-01, FW 3.1. Services: f439fa20 (fa23 write, fa24 notify: serial-like?), 0f551a00 (proprietary), TI OAD f000ffc0. First connection read everything; later connections dropped or timed out, also without any UART traffic; module reports no pairing support. Baud rate not found. Module UART on PA9/PA10 (USART0), from the old firmware registers and the board pinout. |
-| 2026-11-29 | STM32F103C8 (DEV_ID 0x410, r1p1) + MPU6050C | IMU | ✅ | First SWD attempt failed, then connected (pyOCD/ST-Link glitch). Not protected. WHO_AM_I 0x68 at 0x68 (reg 0x00 = 0x83): detected as MPU6050 (PR #22), 21.5 °C, |a| 9.8 m/s². Both families + AHRS: 34396 B. |
+| 2026-11-29 | STM32F103C8 (DEV_ID 0x410, r1p1) + MPU6050C | IMU | ✅ | First SWD attempt failed, then connected (pyOCD/ST-Link glitch). Not protected. WHO_AM_I 0x68 at 0x68 (reg 0x00 = 0x83): detected as MPU6050 (PR #22), 21.5 °C, \|a\| 9.8 m/s². Both families + AHRS: 34396 B. |
 
 ## Next steps after the tests (context)
 
