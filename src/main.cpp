@@ -27,8 +27,8 @@
   ImuSample imu;                       // latest IMU sample
 
   #ifdef AHRS
-    #include "Adafruit_AHRS_Madgwick.h"
-   Adafruit_Madgwick filter;
+    #include "TiltFilter.h"
+    TiltFilter filter;                 // pitch/roll, no yaw (see TiltFilter.h)
   #endif
 
 #endif //IMU
@@ -98,7 +98,7 @@ void printTelemetryHeader(){
   #ifdef IMU
     DEBUG_SERIAL.print(F(",ax,ay,az,gx,gy,gz,imu_temp"));
     #ifdef AHRS
-      DEBUG_SERIAL.print(F(",roll,pitch,yaw"));
+      DEBUG_SERIAL.print(F(",roll,pitch,roll_bias,pitch_bias"));
     #endif
   #endif
   #ifdef HOVER_SERIAL
@@ -122,7 +122,8 @@ void printTelemetry(){
     TELEMF(imu.gx); TELEMF(imu.gy); TELEMF(imu.gz);
     TELEMF(imu.temp);
     #ifdef AHRS
-      TELEMF(filter.getRoll()); TELEMF(filter.getPitch()); TELEMF(filter.getYaw());
+      TELEMF(filter.getRoll()); TELEMF(filter.getPitch());
+      TELEMF(filter.getRollRateBias()); TELEMF(filter.getPitchRateBias());
     #endif
   #endif
   #ifdef HOVER_SERIAL
@@ -180,7 +181,7 @@ void setup(){
   #endif
   
   #if defined(IMU) && defined(AHRS)
-    filter.begin(1000.0f / TIME_IMU);   // [Hz] filter is updated every TIME_IMU ms
+    filter.begin(1000.0f / TIME_IMU, TILT_TIME_CONSTANT, TILT_BIAS_TIME_CONSTANT);   // updated every TIME_IMU ms
   #endif
 
   #ifdef IMU
@@ -279,12 +280,7 @@ void loop(){
       imuDevice.read(imu);                  // one 14-byte I2C read
 
       #ifdef AHRS
-        filter.updateIMU(imu.gx * 57.29578f,
-                         imu.gy * 57.29578f,
-                         imu.gz * 57.29578f,
-                         imu.ax,
-                         imu.ay,
-                         imu.az);
+        filter.update(imu);
       #endif
     }
   #endif //IMU
