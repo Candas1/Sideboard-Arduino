@@ -113,9 +113,9 @@ compared with older builds (LEDs, UART, remote interrupt, IMU, RTT), note it her
 
 ## Next steps after the tests (context)
 
-- **IMU plan:** raw-register driver for the MPU6050 family (WHO_AM_I at 0x75:
-  MPU6050, 6050A/C, 6052C, ICM-20689; the ICM-20618/20948 family uses 0x00 and
-  banked registers), fixed-point complementary filter (pitch/roll in deg×100), integer
+- **IMU plan:** done: raw-register driver with detection from WHO_AM_I (MPU family at
+  0x75: MPU6050, MPU6052C, ICM-20689; ICM-20x48 family at 0x00: ICM-20618, ICM-20948).
+  Next: fixed-point complementary filter (pitch/roll in deg×100), integer
   telemetry. Goal: drop Madgwick + soft-float + libm (~10 KB) so IMU + AHRS fits on
   STM32F103C6. No DMP (owner's choice).
 - **Flash:** each CI run has a size table per component and a `size-summary` job

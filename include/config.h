@@ -41,6 +41,10 @@
   #define REMOTE_BUTTON4 6637800        // Does nothing for now
 #endif 
 
+#if defined(MPU6050) || defined(ICM20948)
+  #error "-D MPU6050 / -D ICM20948 were replaced by -D IMU_MPU / -D IMU_ICM20X48 (see platformio.ini)"
+#endif
+
 // IMU: any enabled register family; the chip is detected at boot
 #if defined(IMU_MPU) || defined(IMU_ICM20X48)
   #define IMU

@@ -7,26 +7,31 @@ bool Imu::begin(TwoWire &wire){
   wire.begin();
   _bus.wire = &wire;
 
+  // The families are told apart by where their WHO_AM_I is. Values seen on
+  // sideboards do not overlap: ICM-20618 reads 0x00 at 0x75, MPU chips read
+  // 0xFD / 0x81 / 0xC0 / 0x85 at 0x00 (a factory trim register there).
   for (uint8_t address = 0x68; address <= 0x69; address++){   // AD0 pin low / high
     _bus.address = address;
     uint8_t id;
 
     #ifdef IMU_MPU
       if (_bus.readRegisters(IMU_MPU_REG_WHO_AM_I, &id, 1) && mpuChipName(id) != nullptr){
+        if (!mpuBegin(_bus)) return false;
         _family = FAMILY_MPU;
         _whoAmI = id;
         _name = mpuChipName(id);
-        return mpuBegin(_bus);
+        return true;
       }
     #endif
 
     #ifdef IMU_ICM20X48
       // Bank 0 is selected after power-up, and the driver leaves bank 0 selected
       if (_bus.readRegisters(IMU_ICM20X48_REG_WHO_AM_I, &id, 1) && icm20x48ChipName(id) != nullptr){
+        if (!icm20x48Begin(_bus)) return false;
         _family = FAMILY_ICM20X48;
         _whoAmI = id;
         _name = icm20x48ChipName(id);
-        return icm20x48Begin(_bus);
+        return true;
       }
     #endif
   }

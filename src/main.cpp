@@ -35,8 +35,8 @@
 
 #if defined(IMU) && defined(DEBUG_SERIAL)
   #include <Wire.h>
-  // Read the ID registers directly, before (and independently of) the library's
-  // own chip check, to identify the IMU and tell a bus problem from a wrong ID:
+  // Read the ID registers directly, before (and independently of) the driver's
+  // detection, to identify an unknown IMU and tell a bus problem from a wrong ID:
   //   0x75: WHO_AM_I of the MPU6050 family (MPU6050 0x68, ICM-20689 0x98, ...)
   //   0x00: WHO_AM_I of the ICM-20x48 family (ICM-20618, ICM-20948)
   static int readImuReg(uint8_t addr, uint8_t reg){
