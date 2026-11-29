@@ -69,11 +69,11 @@ This is a very early development so it requires more testing and documentation.<
 | Usart command send       |✔️        |✔️       |                          |
 | Usart feedback receive   |✔️        |✔️       |                          |
 | 433mhz remote            |✔️        |✔️       |                          |
-| MPU6050 raw data         |✔️        |✔️       | Own raw-register driver (no repeated start, which GD32 Wire does not handle) |
+| MPU6050 raw data         |✔️        |✔️       | Own raw-register driver (no repeated start, which GD32 Wire does not handle). IMU chip detected at boot from WHO_AM_I |
 | MPU6050A raw data        |          |✔️       | ICM-20689 (WHO_AM_I 0x98), same driver, MPU-6500 temperature formula |
 | MPU6050C raw data        |✔️        |          |                          |
 | MPU6052C raw data        |✔️        |          | Same driver (WHO_AM_I 0x72), MPU-6500 temperature formula. Tested on a GD32F103C8 board with the STM32F103C8 env |
-| ICM-20X raw data         |         |          | Try [this](https://github.com/adafruit/Adafruit_ICM20X)                         |
+| ICM-20618 raw data       |          |✔️       | Marked "IC2618", ICM-20x48 register family (WHO_AM_I 0xA0 at 0x00). ICM-20948 (0xEA) in the same family, not tested |
 | Pitch/Roll angle calculation    | 🚧          | ✔️         | [Adafruit_AHRS](https://github.com/adafruit/Adafruit_AHRS) Madgwick, fits on GD32F130C6 with MPU6050 |
 | SimpleFOC trapezoidal    |        |          | Needs a new GD32 driver (work in progress [here](https://github.com/Candas1/Arduino-FOC/tree/master/src))<br> Should already work on STM32 splitboards                         |
 | SimpleFOC Sinusoidal     |        |          | Needs [sensor smoothing](https://community.simplefoc.com/t/smoothingsensor-experimental-sensor-angle-extrapoltion/3105), already in dev branch of SimpleFOC |

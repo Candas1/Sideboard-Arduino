@@ -66,7 +66,7 @@ Mainboard with hoverboard-firmware-hack-FOC, sideboard on its sideboard connecto
 
 ### 4. IMU identification (most important for the next steps)
 
-Enable `-D MPU6050` (keep `DEBUG_RTT`). Flash and read the boot output, or type `w`.
+Enable `-D IMU_MPU` and `-D IMU_ICM20X48` (keep `DEBUG_RTT`). Flash and read the boot output, or type `w`.
 Repeat for **every board / IMU variant you have**.
 
 - `IMU @0x68: reg 0x75=0x?? reg 0x00=0x??` → note both values.
@@ -77,9 +77,9 @@ Repeat for **every board / IMU variant you have**.
 |---|---|---|---|---|---|---|
 | | | | | | | |
 
-### 5. IMU data and pitch (MPU6050 + AHRS)
+### 5. IMU data and pitch (IMU + AHRS)
 
-Enable `-D MPU6050` and `-D AHRS` (C8 boards; on STM32F103C6 this does not fit in flash yet).
+Enable the IMU families and `-D AHRS` (C8 boards; on STM32F103C6 this does not fit in flash yet).
 
 1. `rtt_monitor.py`: tilt the board, `pitch` / `roll` follow, `gx..gz` react to rotation, `az` ≈ 9.8 at rest.
 2. `tx_pitch` = pitch × 100, `tx_dpitch` follows the rotation speed, `tx_sensors` bit 2 = 1 (IMU OK).
