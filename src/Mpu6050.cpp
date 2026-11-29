@@ -13,7 +13,10 @@
 #define REG_WHO_AM_I          0x75
 
 #define WHO_AM_I_MPU6050      0x68
-#define WHO_AM_I_MPU6052C     0x72  // same registers for what this driver uses (see the temperature in read())
+// Chips of the MPU-6500 family with the same registers for what this driver uses
+// (only the temperature formula differs, see read()):
+#define WHO_AM_I_MPU6052C     0x72
+#define WHO_AM_I_ICM20689     0x98  // often marked "MPU6050A" on sideboards
 #define PWR_MGMT_1_RESET      0x80  // DEVICE_RESET bit, cleared by the chip when the reset is done
 #define PWR_MGMT_1_CLK_GYRO_X 0x01  // clock from the gyro X PLL, not sleeping
 
@@ -33,7 +36,7 @@ bool Mpu6050::begin(TwoWire &wire, uint8_t address){
   _wire->begin();
 
   if (!readRegisters(REG_WHO_AM_I, &_whoAmI, 1)) return false;
-  if (_whoAmI != WHO_AM_I_MPU6050 && _whoAmI != WHO_AM_I_MPU6052C) return false;
+  if (_whoAmI != WHO_AM_I_MPU6050 && _whoAmI != WHO_AM_I_MPU6052C && _whoAmI != WHO_AM_I_ICM20689) return false;
 
   // Reset, and wait until the chip clears the reset bit
   if (!writeRegister(REG_PWR_MGMT_1, PWR_MGMT_1_RESET)) return false;
@@ -76,12 +79,13 @@ bool Mpu6050::read(ImuSample &sample){
   sample.gx = gx * gyroScale;
   sample.gy = gy * gyroScale;
   sample.gz = gz * gyroScale;
-  if (_whoAmI == WHO_AM_I_MPU6052C){
-    // MPU-6500 family formula. No MPU6052C datasheet at hand: chosen because the
-    // MPU6050 formula gave ~34 °C on a board at room temperature, this one ~19 °C.
-    sample.temp = t / 333.87f + 21.0f;
-  }else{
+  if (_whoAmI == WHO_AM_I_MPU6050){
     sample.temp = t / 340.0f + 36.53f;                         // MPU6050 datasheet formula [°C]
+  }else{
+    // MPU-6500 family formula, as in the FastIMU library for the MPU6500 and the
+    // ICM-20689. For the MPU6052C (no datasheet at hand) the MPU6050 formula gave
+    // ~34 °C on a board at room temperature, this one ~19 °C.
+    sample.temp = (t - 21.0f) / 333.87f + 21.0f;
   }
   return true;
 }

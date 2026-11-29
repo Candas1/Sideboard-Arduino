@@ -15,7 +15,7 @@
 // sample rate divider 0, clock from the gyro X PLL.
 class Mpu6050{
   public:
-    bool begin(TwoWire &wire = Wire, uint8_t address = 0x68);  // false if WHO_AM_I is not 0x68 (MPU6050) or 0x72 (MPU6052C)
+    bool begin(TwoWire &wire = Wire, uint8_t address = 0x68);  // false if WHO_AM_I is not 0x68 (MPU6050), 0x72 (MPU6052C) or 0x98 (ICM-20689)
     bool read(ImuSample &sample);                             // false if the I2C read failed
 
   private:

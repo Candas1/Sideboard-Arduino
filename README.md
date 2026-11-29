@@ -70,7 +70,7 @@ This is a very early development so it requires more testing and documentation.<
 | Usart feedback receive   |✔️        |✔️       |                          |
 | 433mhz remote            |✔️        |✔️       |                          |
 | MPU6050 raw data         |✔️        |✔️       | Own raw-register driver (no repeated start, which GD32 Wire does not handle) |
-| MPU6050A raw data        |           |          | Different WHOAMI        |
+| MPU6050A raw data        |          |✔️       | ICM-20689 (WHO_AM_I 0x98), same driver, MPU-6500 temperature formula |
 | MPU6050C raw data        |✔️        |          |                          |
 | MPU6052C raw data        |✔️        |          | Same driver (WHO_AM_I 0x72), MPU-6500 temperature formula. Tested on a GD32F103C8 board with the STM32F103C8 env |
 | ICM-20X raw data         |         |          | Try [this](https://github.com/adafruit/Adafruit_ICM20X)                         |
