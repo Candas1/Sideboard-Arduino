@@ -69,12 +69,12 @@ This is a very early development so it requires more testing and documentation.<
 | Usart command send       |✔️        |✔️       |                          |
 | Usart feedback receive   |✔️        |✔️       |                          |
 | 433mhz remote            |✔️        |✔️       |                          |
-| MPU6050 raw data         |✔️        |❌       | Not working with GD32    |
+| MPU6050 raw data         |✔️ (to retest)|✔️       | Own raw-register driver (no repeated start, which GD32 Wire does not handle). STM32 tested with the old Adafruit driver |
 | MPU6050A raw data        |           |          | Different WHOAMI        |
 | MPU6050C raw data        |✔️        |          |                          |
 | MPU6052C raw data        |❌        |❌       | Requires [I2C single byte](https://github.com/EFeru/hoverboard-sideboard-hack-STM/pull/10) |
 | ICM-20X raw data         |         |          | Try [this](https://github.com/adafruit/Adafruit_ICM20X)                         |
-| Pitch/Roll angle calculation    | 🚧          | 🚧         | Use [this](https://github.com/adafruit/Adafruit_AHRS)?                         |
+| Pitch/Roll angle calculation    | 🚧          | ✔️         | [Adafruit_AHRS](https://github.com/adafruit/Adafruit_AHRS) Madgwick, fits on GD32F130C6 with MPU6050 |
 | SimpleFOC trapezoidal    |        |          | Needs a new GD32 driver (work in progress [here](https://github.com/Candas1/Arduino-FOC/tree/master/src))<br> Should already work on STM32 splitboards                         |
 | SimpleFOC Sinusoidal     |        |          | Needs [sensor smoothing](https://community.simplefoc.com/t/smoothingsensor-experimental-sensor-angle-extrapoltion/3105), already in dev branch of SimpleFOC |
 | SimpleFOC FOC            |        |          | Needs a new GD32 driver for current sensing       |
