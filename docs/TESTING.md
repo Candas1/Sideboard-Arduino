@@ -78,6 +78,7 @@ Repeat for **every board / IMU variant you have**.
 | GD32F130C6 | MPU6050 | 0x68 | 0x68 | 0xFD | ❌ Adafruit, ✅ raw driver (#20) | Needs `-D PIN_WIRE_SDA=PB7 -D PIN_WIRE_SCL=PB6` (the C6 variant defaults Wire to PF6/PF7: `no ACK` at both addresses without it). `begin()` then fails because of GD32 core Wire bugs, see results log. |
 | STM32F103C6 | MPU6050 | 0x68 | 0x68 | 0x81 | ✅ raw driver (#20) | |
 | STM32F103C8 env (GD32F103C8 board) | MPU6052C | 0x68 | 0x72 | 0x85 | ✅ raw driver with 0x72 (#20) | |
+| GD32F130C6 | MPU6050A (ICM-20689) | 0x68 | 0x98 | 0xC0 | ✅ raw driver with 0x98 (#20) | |
 
 ### 5. IMU data and pitch (MPU6050 + AHRS)
 
@@ -124,6 +125,8 @@ compared with older builds (LEDs, UART, remote interrupt, IMU, RTT), note it her
 | 2026-11-29 | STM32F103C6 | Optical sensors | ⚠️ | `s1`=`s2`=0 at rest; while covering them by hand: `s1`=1 for 28 samples, `s2`=1 for 22 (of 751), short pulses rather than a steady 1. `tx_sensors` bits 0/1 follow. To check what "covered" should read. |
 | 2026-11-29 | "GD32F130C8" board, MCU is F103-family (probably GD32F103C8: DEV_ID 0x410, 64 KB, Cortex-M3 r2p1, GPIO at 0x40010800, nothing at 0x48000000) | Flash GD32F130C8 env | ❌ | HardFault (precise bus fault at 0x48000020, GPIOA AFSEL) in the first `pinMode` of `setup()`, before RTT starts: wrong env for this MCU. Check the MCU marking. |
 | 2026-11-29 | same board, STM32F103C8 env | Boot + MPU6052C | ✅ | WHO_AM_I 0x72 @0x68, reg 0x00=0x85. Rejected by the 0x68-only check, accepted after adding 0x72 (PR #20). At rest `|a|` ≈ 9.8 m/s², gyro bias < 0.06 rad/s, temperature 19 °C with the MPU-6500 formula (34 °C with the MPU6050 one). With AHRS: tilt pitch −44…+54°, roll up to 133°, back to rest values. Flash 33636 B. |
+| 2026-11-29 | GD32F130C6 (second board, 2 extra LEDs, IMU marked MPU6050A) | ST-Link | ⚠️ | After swapping boards the ST-Link hung (`read version failed` in OpenOCD, no probe in pyOCD): fixed by unplugging/replugging its USB. |
+| 2026-11-29 | same board | Raw driver + ICM-20689 | ✅ | WHO_AM_I 0x98 @0x68, reg 0x00=0xC0 (not ICM-20948: that would be 0xEA at reg 0x00). Accepted after adding 0x98 (PR #20). With AHRS (24360 B): at rest `|a|` ≈ 10.0 m/s², 21.9 °C; tilt pitch −67…+85°, roll −101…+72°. Extra LEDs: pins not identified yet. |
 
 ## Next steps after the tests (context)
 
