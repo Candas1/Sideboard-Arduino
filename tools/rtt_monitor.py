@@ -29,7 +29,7 @@ import threading
 import time
 
 GROUPS = [  # (title, fields): only groups with fields present in the header are shown
-    ("Angles [deg]", ["roll", "pitch", "yaw"]),
+    ("Angles [deg]", ["roll", "pitch"]),
     ("Gyro [rad/s]", ["gx", "gy", "gz"]),
     ("Accel [m/s²]", ["ax", "ay", "az"]),
     ("Sent: commands", ["tx_cmd1", "tx_cmd2"]),

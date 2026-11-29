@@ -9,7 +9,7 @@
 //   TEST              Send test commands to the mainboard (needs HOVER_SERIAL)
 //   REMOTE            433Mhz receiver
 //   IMU_MPU, IMU_ICM20X48  IMU register families, chip detected at boot (see Imu.h)
-//   AHRS              Pitch/roll from the IMU (Madgwick filter)
+//   AHRS              Pitch/roll from the IMU (complementary filter, see TiltFilter.h)
 
 // Debug output stream. Defined here, not as a build flag, because libraries
 // (e.g. Adafruit BusIO) use their own DEBUG_SERIAL macro.
@@ -31,6 +31,8 @@
 #define TIME_SEND           100         // [ms] Sending time interval
 #define FEEDBACK_TIMEOUT    600         // [ms] No valid feedback frame for this long = mainboard link lost
 #define TIME_IMU            10          // [ms] IMU read / AHRS update interval (fixed rate for the filter)
+#define TILT_TIME_CONSTANT  0.5f        // [s] AHRS: how fast the accelerometer corrects the gyro drift
+#define TILT_BIAS_TIME_CONSTANT 10.0f   // [s] AHRS: how fast the gyro bias is learnt
 #define TIME_TELEMETRY      20          // [ms] Telemetry line interval (debug command p, see tools/rtt_monitor.py)
 
 // 433Mhz RF Remote
