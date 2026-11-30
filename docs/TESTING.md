@@ -154,6 +154,15 @@ Enable the IMU families and `-D AHRS` (C8 boards; on STM32F103C6 this does not f
 Unused library code is no longer linked. If something silently stopped working
 compared with older builds (LEDs, UART, remote interrupt, IMU, RTT), note it here.
 
+### 8. FlySky iBUS receiver (IBUS)
+
+1. Enable `-D IBUS`. Receiver iBUS servo port to PA10 (USART0 RX, AUX), common GND, 5 V.
+   Power the board from the bench supply: the ST-Link 3.3 V is not enough for the receiver.
+2. `p1`: `ibus_frames` grows by ~130/s, `ch1..ch10` follow the sticks and switches,
+   `tx_cmd1`/`tx_cmd2` = (ch1/ch2 − 1500) × 2, 0 within `IBUS_DEADBAND` of 1500.
+3. Transmitter off: the FS-iA6B keeps sending frames (last values or the transmitter failsafe),
+   so check that the failsafe of ch1/ch2 gives commands 0. Receiver unplugged: commands 0 after 100 ms.
+
 ## Hardware checks (multimeter)
 
 | Check | How | Result |
@@ -199,6 +208,8 @@ compared with older builds (LEDs, UART, remote interrupt, IMU, RTT), note it her
 | 2026-11-30 | STM32F103C6 (DEV_ID 0x412) + MPU6050, after #26–#30 | IMU, I2C, AHRS | ✅ | 64 MHz, APB1 32 MHz. MPU6050 found with repeated-start reads, `w` OK. I2C CCR 0xC004: fast mode, duty 16/9, **320 kHz** (HAL rounds down). Read 0.556 ms, filter 0.132 ms, 200 Hz (699 updates in 3495 ms). Flash IMU + AHRS 29432 B; all features 31564 B. |
 | 2026-11-30 | same | Startup bias (#28) | ✅ | Filter state read over SWD 2.5 s after reset. At rest: bias pitch 3.146 / roll −2.502 °/s, gyro spread over 1 s 1.22 / 1.21 °/s (threshold 2). Moving: spread 183 / 341 °/s -> rejected, bias started from 0 (−0.95 / −1.33 °/s at 2.5 s; the startup average would have been +75 / −86 °/s). |
 | 2026-11-30 | same | Bias learning while moving | ⚠️ | 8 s of hand motion: pitch_bias drifted up to 6.2 °/s (true 3.16), roll_bias down to −4.1 (true −2.55): the slow loop learns accelerations as bias. Existed before #28. |
+| 2026-11-30 | GD32F130C6 + FlySky FS-iA6B (FS-i6 transmitter), 12 V bench supply | 8. iBUS (`-D IBUS`) | ✅ | Powered from the ST-Link only: no frames, PA10 always high (receiver not powered enough). From 12 V: 130 frames/s (one every 7.7 ms). ch1 1001–2000 → cmd1 −996…+1000, ch2 999–1924 → cmd2 −964…+846; ch7/ch8/ch10 1000/2000 (ch8 is a 2-position switch on this transmitter); ch9 stays 1000 (broken switch on the transmitter). Unused channels read 1000 (ch8/ch9 → FOC / VOLTAGE). |
+| 2026-11-30 | same | 8. Transmitter off | ✅ | The receiver keeps sending frames with the transmitter failsafe values (ch1 1500, ch2 1501, ch5–ch10 1000): `IBUS_TIMEOUT` does not fire, the failsafe stops the motors. With `IBUS_DEADBAND` 10 µs, ch2 1501 gives cmd2 0 (was 2). |
 
 ## Next steps after the tests (context)
 

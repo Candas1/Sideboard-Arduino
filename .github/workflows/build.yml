@@ -34,6 +34,12 @@ jobs:
             flags: "-UDEBUG_RTT -DIMU_MPU -DAHRS"
           - name: imu-icm20x48-ahrs
             flags: "-DIMU_ICM20X48 -DAHRS"
+          - name: ibus
+            flags: "-DIBUS"
+          - name: ibus-no-serial
+            flags: "-UHOVER_SERIAL -DIBUS"
+          - name: ibus-imu-ahrs
+            flags: "-DIBUS -DIMU_MPU -DIMU_ICM20X48 -DAHRS"
           - name: all
             flags: "-DREMOTE -DIMU_MPU -DIMU_ICM20X48 -DAHRS"
     env:
