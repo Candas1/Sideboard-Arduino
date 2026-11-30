@@ -355,7 +355,7 @@ void loop(){
       #ifdef AHRS
         if (imu_found){
           hoverserial.setPitch((int16_t)(filter.getPitch() * 100.0f),             // [deg*100]
-                               (int16_t)CLAMP(imu.gy * 57.29578f * 16.4f, -32768.0f, 32767.0f)); // raw LSB at 2000 deg/s
+                               (int16_t)CLAMP((imu.gy * 57.29578f - filter.getPitchRateBias()) * 16.4f, -32768.0f, 32767.0f)); // LSB at 2000 deg/s, bias removed
         }
       #endif
     #endif
