@@ -26,6 +26,14 @@
   int imu_found = 0;
   ImuSample imu;                       // latest IMU sample
 
+  // I2C fast mode for the IMU. Call after every Wire.begin(), which sets 100 kHz.
+  static void setImuI2cClock(){
+    #ifdef ARDUINO_ARCH_GD32
+      I2C_CKCFG(I2C0) &= ~I2C_CKCFG_CLKC;   // GD32 SPL bug: i2c_clock_config() ORs the new divider into the old one
+    #endif
+    Wire.setClock(IMU_I2C_CLOCK);
+  }
+
   #ifdef AHRS
     #include "TiltFilter.h"
     TiltFilter filter;                 // pitch/roll, no yaw (see TiltFilter.h)
@@ -55,6 +63,7 @@
 
   void probeImu(){
     Wire.begin();
+    setImuI2cClock();
     for (uint8_t addr = 0x68; addr <= 0x69; addr++){         // AD0 low / high
       DEBUG_SERIAL.print(F("IMU @0x"));
       DEBUG_SERIAL.print(addr, HEX);
@@ -195,6 +204,7 @@ void setup(){
       DEBUG_SERIAL.println(F("Failed to find IMU chip"));
       #endif
     }else{
+      setImuI2cClock();
       digitalWrite(LED_GREEN_PIN,HIGH);
       #ifdef DEBUG_SERIAL
       DEBUG_SERIAL.print(F("IMU found: "));
