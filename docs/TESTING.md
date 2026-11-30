@@ -252,6 +252,15 @@ compared with older builds (LEDs, UART, remote interrupt, IMU, RTT), note it her
   (pinout: LED1 PA0, LED2 PB9, LED3 PB8, LED4 PB5, LED5 PB4), so with SWD 3.3 V only
   some may not light; check with 15 V before searching another pin. Same question for
   the blue LEDs (PB4/PB5) of the first GD32F130C6 board.
+- **iBUS (#32, #33):** `-D IBUS`, FlySky receiver on PA10 (AUX). Tested with an FS-iA6B on
+  GD32F130C6 (PA10) and on STM32F103C6 through the mainboard port (temporary build). The
+  receiver keeps sending frames when the transmitter is off, so the **transmitter failsafe**
+  (ch1/ch2 middle, ch7 aux off) is what stops the motors; `IBUS_TIMEOUT` only covers an
+  unplugged receiver. Power the receiver from 5 V (board on 12 V), not from the ST-Link.
+  **Open:** USART1 on PA9/PA10 on STM32 not tested on hardware (no F103 board found with
+  these pads; only the Bluetooth-ready GD32 boards expose them); commands to a real
+  mainboard (cmd1/cmd2, control type/mode, aux) not tested; send rate is still
+  `TIME_SEND` 100 ms, so the stick reaches the mainboard with up to 100 ms delay.
 - **Remote:** codes stay fixed in `config.h` (owner's choice: no learning mode). Each
   remote has its own 20-bit ID + 4 button bits (EV1527-type): read them with `r`.
 - **Bluetooth board (open):** CC2541 module (Changzhou Sound Dragon W535-01, FW 3.1,
