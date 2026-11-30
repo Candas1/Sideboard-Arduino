@@ -192,6 +192,13 @@ compared with older builds (LEDs, UART, remote interrupt, IMU, RTT), note it her
 | 2026-11-29 | STM32F103C8 (DEV_ID 0x410, r1p1) + MPU6050C | IMU | ✅ | First SWD attempt failed, then connected (pyOCD/ST-Link glitch). Not protected. WHO_AM_I 0x68 at 0x68 (reg 0x00 = 0x83): detected as MPU6050 (PR #22), 21.5 °C, \|a\| 9.8 m/s². Both families + AHRS: 34396 B. |
 | 2026-11-30 | STM32F103C8 (DEV_ID 0x410, r1p1), 12 V bench supply | 1. Boot LEDs | ✅ | Both blue LEDs on at power-up. With the core halted, PB4/PB5 forced high via GPIOB_BSRR: both blue LEDs on. JTAG off (AFIO_MAPR SWJ_CFG=010), so PB4 is a GPIO. |
 | 2026-11-30 | GD32F130C6 (32 KB) with extra LED connectors, 2 LEDs per color | LED pins | ✅ | Core halted, one output high at a time: PA0 = both red, PB9 = both green, PB8 = both yellow, PB4 = blue on one connector, PB5 = blue on the other. Same 5 outputs as `defines.h`, no extra pins. |
+| 2026-11-30 | GD32F130C6 + ICM-20689 | IMU timing (DWT cycle counter, temporary code) | ✅ | 48 MHz. dev before #29: IMU read 1.62 ms at 100 kHz (94 % of the update), filter 0.11 ms, 100 Hz. `setClock(400000)` alone: 2.48 ms (GD32 clock bug, ~64 kHz). #29: 0.44 ms; #30 (repeated start): 0.435 ms. 200 Hz after #29 (701 updates in 3505 ms). |
+| 2026-11-30 | GD32F130C6 + ICM-20689 | Startup bias (#28), at rest | ✅ | Bias set ~1 s after the filter starts (roll −3.774, pitch 1.544 °/s = raw gyro), 3 s later −3.789 / 1.538: the slow loop barely moves it. Angle stable from the first output. dPitch at rest: −3…+5 LSB (was ≈ 25 LSB with the bias). |
+| 2026-11-30 | GD32F130C6 + ICM-20689 | GD32 core Wire fixes (#30) | ✅ | Wire test sketch, 15 checks: upstream `main` 8/15, `i2c-fixes` 15/15 (100 register reads at 400 kHz: 63 ms -> 11 ms); each single-fix branch fixes exactly its checks. Sideboard: CKCFG 0x8028 after boot and after `w`, bus free. |
+| 2026-11-30 | GD32F130C6 (extra LED connectors) | LED PWM (`analogWrite`, not merged) | ✅ / ⚠️ | Works: `l5` dims all LEDs. Cost: +7.8 KB on GD32, +4.4 KB on STM32; STM32F103C6 has no TIM4, so PB8/PB9 stay on/off; all features + PWM overflow C6 by 2908 B. Parked (local stash). |
+| 2026-11-30 | STM32F103C6 (DEV_ID 0x412) + MPU6050, after #26–#30 | IMU, I2C, AHRS | ✅ | 64 MHz, APB1 32 MHz. MPU6050 found with repeated-start reads, `w` OK. I2C CCR 0xC004: fast mode, duty 16/9, **320 kHz** (HAL rounds down). Read 0.556 ms, filter 0.132 ms, 200 Hz (699 updates in 3495 ms). Flash IMU + AHRS 29432 B; all features 31564 B. |
+| 2026-11-30 | same | Startup bias (#28) | ✅ | Filter state read over SWD 2.5 s after reset. At rest: bias pitch 3.146 / roll −2.502 °/s, gyro spread over 1 s 1.22 / 1.21 °/s (threshold 2). Moving: spread 183 / 341 °/s -> rejected, bias started from 0 (−0.95 / −1.33 °/s at 2.5 s; the startup average would have been +75 / −86 °/s). |
+| 2026-11-30 | same | Bias learning while moving | ⚠️ | 8 s of hand motion: pitch_bias drifted up to 6.2 °/s (true 3.16), roll_bias down to −4.1 (true −2.55): the slow loop learns accelerations as bias. Existed before #28. |
 
 ## Next steps after the tests (context)
 
@@ -205,10 +212,15 @@ compared with older builds (LEDs, UART, remote interrupt, IMU, RTT), note it her
   **To do: a repeatable tilt test** (same motion every time, e.g. a hinged board or a
   servo; telemetry saved with `rtt_console.py` / `rtt_monitor.py --csv`) to check the
   response and the behaviour under accelerations, then tune `TILT_TIME_CONSTANT` and
-  `TILT_BIAS_TIME_CONSTANT` (config.h) on a real hoverboard. The bias takes ~20–30 s
-  to be learnt after power-up (could be faster at start).
+  `TILT_BIAS_TIME_CONSTANT` (config.h) on a real hoverboard. Startup bias (#28): measured
+  during the first second if the gyro spread is < `REST_RATE_RANGE` (2 °/s; MPU6050 noise
+  alone gives 1.2 °/s, small margin), else learnt slowly from 0. **Open:** while the
+  board moves, the slow loop learns accelerations as bias (pitch_bias 3.2 -> 6.2 °/s in
+  8 s of hand motion): freeze or slow the learning when the gyro or |a| show motion?
+  IMU + AHRS at 200 Hz, I2C 400 kHz (#29): 0.55 ms per update on GD32F130C6, 0.69 ms on
+  STM32F103C6 (I2C 320 kHz there).
 - **Flash:** everything enabled (REMOTE + both IMU families + AHRS + RTT + serial)
-  fits everywhere; tightest is STM32F103C6, 31112 / 32768 B. Largest part there is the
+  fits everywhere; tightest is STM32F103C6, 31564 / 32768 B (after #28–#30). Largest part there is the
   framework's I2C stack (HAL I2C + Wire ≈ 7.5 KB), then the rest of the core/HAL; our
   IMU code is ~1.3 KB, the filter 0.4 KB. Each CI run has a size table per component
   and a `size-summary` job comparing with `dev`. stm32duino#3117 (merged upstream,
