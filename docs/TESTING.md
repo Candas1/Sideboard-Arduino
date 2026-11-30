@@ -215,9 +215,14 @@ compared with older builds (LEDs, UART, remote interrupt, IMU, RTT), note it her
   unreleased) saves ~2.1 KB more on STM32 once released.
 - **I2C robustness (open):** recover a stuck bus at boot (clock SCL up to 9 times
   before `Wire.begin()`) and retry the WHO_AM_I read (see pitfalls above).
-- **GD32 core Wire bugs (found, not reported upstream; owner's choice):** repeated
-  start (`endTransmission(false)`) leaves the bus busy and `requestFrom()` returns no
-  data; a NACK in `i2c_master_transmit()` does not clear AERR. The driver avoids both.
+- **GD32 core Wire bugs (not reported upstream yet; owner's choice):** (1) `setClock()`
+  gives a wrong clock after `begin()` (SPL `i2c_clock_config()` ORs the divider into
+  `I2C_CKCFG`: 400 kHz became ~64 kHz), (2) a NACK leaves AERR set and the next transfer
+  fails, (3) repeated start (`endTransmission(false)`) leaves the bus busy, (4)
+  `requestFrom()` returns the requested count even when nothing was read. Fixed on
+  candas-agent/ArduinoCore-GD32, one branch each + `i2c-fixes` (all four), which the
+  GD32 envs use (pinned commit). Test sketch: 15/15 checks with `i2c-fixes`, 8/15 on
+  upstream `main`. To do: report upstream (owner), go back to upstream once merged.
 - **Green LED (open):** on the GD32F130C8 board with the 433 MHz receiver the green
   LED stays off although PB9 is driven high. LEDs are on LED boards powered with 15 V
   (pinout: LED1 PA0, LED2 PB9, LED3 PB8, LED4 PB5, LED5 PB4), so with SWD 3.3 V only

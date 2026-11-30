@@ -28,9 +28,6 @@
 
   // I2C fast mode for the IMU. Call after every Wire.begin(), which sets 100 kHz.
   static void setImuI2cClock(){
-    #ifdef ARDUINO_ARCH_GD32
-      I2C_CKCFG(I2C0) &= ~I2C_CKCFG_CLKC;   // GD32 SPL bug: i2c_clock_config() ORs the new divider into the old one
-    #endif
     Wire.setClock(IMU_I2C_CLOCK);
   }
 

@@ -66,7 +66,7 @@ bool ImuBus::writeRegister(uint8_t reg, uint8_t value){
 bool ImuBus::readRegisters(uint8_t reg, uint8_t *buffer, uint8_t length){
   wire->beginTransmission(address);
   wire->write(reg);
-  if (wire->endTransmission() != 0) return false;            // with STOP: no repeated start (see Imu.h)
+  if (wire->endTransmission(false) != 0) return false;       // no STOP: repeated start (see Imu.h)
   if (wire->requestFrom(address, length) != length) return false;
   for (uint8_t i = 0; i < length; i++){
     if (!wire->available()) return false;
