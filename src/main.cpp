@@ -7,6 +7,16 @@
   Hoverserial hoverserial(Serial2);
 #endif
 
+#ifdef IBUS
+  #include "Ibus.h"
+  #ifdef ARDUINO_ARCH_STM32
+    HardwareSerial ibusSerial(PA10, PA9);   // USART1 (stm32duino only creates Serial2 on these boards)
+  #else
+    #define ibusSerial Serial1              // GD32: USART0 on PA10 (RX) / PA9 (TX)
+  #endif
+  Ibus ibus(ibusSerial);
+#endif
+
 #ifdef REMOTE
   #include <RCSwitch.h>
   RCSwitch mySwitch = RCSwitch();
@@ -111,6 +121,9 @@ void printTelemetryHeader(){
     DEBUG_SERIAL.print(F(",tx_cmd1,tx_cmd2,tx_pitch,tx_dpitch,tx_sensors"));
     DEBUG_SERIAL.print(F(",rx_frames,rx_cmd1,rx_cmd2,rx_speedR,rx_speedL,rx_bat,rx_temp,rx_led"));
   #endif
+  #ifdef IBUS
+    DEBUG_SERIAL.print(F(",ibus_frames,ch1,ch2,ch3,ch4,ch5,ch6,ch7,ch8,ch9,ch10"));
+  #endif
   DEBUG_SERIAL.println();
 }
 
@@ -139,6 +152,10 @@ void printTelemetry(){
     TELEM(hoverserial.getFeedbackCount());
     TELEM(f.cmd1); TELEM(f.cmd2); TELEM(f.speedR_meas); TELEM(f.speedL_meas);
     TELEM(f.batVoltage); TELEM(f.boardTemp); TELEM(f.cmdLed);
+  #endif
+  #ifdef IBUS
+    TELEM(ibus.getFrameCount());
+    for (uint8_t n = 1; n <= 10; n++) TELEM(ibus.channel(n));
   #endif
   DEBUG_SERIAL.println();
 }
@@ -180,6 +197,10 @@ void setup(){
 
   #ifdef HOVER_SERIAL
     Serial2.begin(HOVER_SERIAL_BAUD);
+  #endif
+
+  #ifdef IBUS
+    ibusSerial.begin(IBUS_BAUD);
   #endif
 
   #ifdef REMOTE
@@ -261,6 +282,38 @@ void handleLeds(){
   writeLeds(leds);
 }
 
+// ########################## IBUS ##########################
+#if defined(IBUS) && defined(HOVER_SERIAL)
+// Position of a switch channel: 2 positions -> 0/1, 3 positions -> 0/1/2
+static uint8_t switchPosition(uint16_t us, bool threePositions){
+  if (threePositions) return (us < 1250) ? 0 : (us < 1850) ? 1 : 2;
+  return us > 1850;
+}
+
+// Stick channel -> command: 1000..2000 us -> -1000..1000, 0 near the middle
+static int16_t stickCommand(uint16_t us){
+  int16_t offset = (int16_t)us - 1500;
+  if (abs(offset) <= IBUS_DEADBAND) return 0;
+  return offset * 2;
+}
+
+// Channels -> mainboard command (see config.h)
+static void applyIbus(){
+  if (!ibus.ok()){                                   // no receiver or signal lost: stop
+    hoverserial.setCmd1(0);
+    hoverserial.setCmd2(0);
+    hoverserial.setAux(0);
+    return;
+  }
+  hoverserial.setCmd1(stickCommand(ibus.channel(1)));
+  hoverserial.setCmd2(stickCommand(ibus.channel(2)));
+  hoverserial.setAux(switchPosition(ibus.channel(7), false));
+  hoverserial.setCtrlTyp((ctrlTyp_t)switchPosition(ibus.channel(8), true));
+  hoverserial.setCtrlMod((ctrlMod_t)switchPosition(ibus.channel(9), true));
+  hoverserial.setFieldWeak(switchPosition(ibus.channel(10), false));
+}
+#endif
+
 // ########################## LOOP ##########################
 
 unsigned long iTimeSend = 0;
@@ -273,6 +326,10 @@ void loop(){
   #ifdef HOVER_SERIAL
     // Check for new received data
     hoverserial.receive();
+  #endif
+
+  #ifdef IBUS
+    ibus.receive();
   #endif
 
   #ifdef DEBUG_SERIAL
@@ -366,7 +423,9 @@ void loop(){
         }
       #endif
     #endif
-    #ifdef TEST
+    #if defined(IBUS)
+      applyIbus();
+    #elif defined(TEST)
       hoverserial.test();
     #else
       hoverserial.setCmd1(0);

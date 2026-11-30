@@ -10,6 +10,7 @@
 //   REMOTE            433Mhz receiver
 //   IMU_MPU, IMU_ICM20X48  IMU register families, chip detected at boot (see Imu.h)
 //   AHRS              Pitch/roll from the IMU (complementary filter, see TiltFilter.h)
+//   IBUS              FlySky iBUS receiver on USART0/USART1 RX = PA10 (AUX), drives cmd1/cmd2
 
 // Debug output stream. Defined here, not as a build flag, because libraries
 // (e.g. Adafruit BusIO) use their own DEBUG_SERIAL macro.
@@ -20,6 +21,21 @@
 // Hover serial protocol
 #ifdef HOVER_SERIAL
   #define HOVER_SERIAL_BAUD   115200    // [-] Baud rate for HoverSerial (used to communicate with the hoverboard)
+#endif
+
+// FlySky iBUS receiver, same channel use as hoverboard-sideboard-hack-GD (CONTROL_IBUS):
+//   ch1 -> cmd1, ch2 -> cmd2 (1000..2000 us -> -1000..1000, 0 within IBUS_DEADBAND of 1500)
+//   ch7 aux (2 positions), ch8 control type FOC/SIN/COM (3 positions),
+//   ch9 control mode VOLTAGE/SPEED/TORQUE (3 positions), ch10 field weakening (2 positions)
+// Channels the transmitter does not use read 1000 on a FlySky FS-i6 + FS-iA6B (ch8/ch9 then select FOC / VOLTAGE).
+// No frame for IBUS_TIMEOUT (receiver unplugged or unpowered): commands 0 and aux off.
+// The FS-iA6B keeps sending frames when the transmitter is off or out of range: the last values,
+// or the failsafe values set on the transmitter. Set the failsafe of ch1/ch2 to the middle
+// (commands 0) and ch7 to aux off, otherwise the board keeps the last commands.
+#ifdef IBUS
+  #define IBUS_BAUD           115200    // [bit/s]
+  #define IBUS_TIMEOUT        100       // [ms] no valid frame for this long = signal lost (frames every 7 ms)
+  #define IBUS_DEADBAND       10        // [us] ch1/ch2 this close to 1500 = command 0 (stick at rest, failsafe)
 #endif
 
 // Test
