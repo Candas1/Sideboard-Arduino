@@ -30,7 +30,8 @@
 
 #define TIME_SEND           100         // [ms] Sending time interval
 #define FEEDBACK_TIMEOUT    600         // [ms] No valid feedback frame for this long = mainboard link lost
-#define TIME_IMU            10          // [ms] IMU read / AHRS update interval (fixed rate for the filter)
+#define TIME_IMU            5           // [ms] IMU read / AHRS update interval (fixed rate for the filter)
+#define IMU_I2C_CLOCK       400000      // [Hz] I2C clock for the IMU (fast mode; default 100 kHz)
 #define TILT_TIME_CONSTANT  0.5f        // [s] AHRS: how fast the accelerometer corrects the gyro drift
 #define TILT_BIAS_TIME_CONSTANT 10.0f   // [s] AHRS: how fast the gyro bias is learnt
 #define TIME_TELEMETRY      20          // [ms] Telemetry line interval (debug command p, see tools/rtt_monitor.py)
