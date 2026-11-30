@@ -15,8 +15,8 @@
 //                  ICM-20618 (0xA0, marked "IC2618"), ICM-20948 (0xEA)
 // Every chip is set to ±2 g and ±500 °/s, so the samples are comparable.
 //
-// Register reads are "write the register address + STOP, then read", without
-// a repeated start: the GD32 Wire library does not handle endTransmission(false).
+// Register reads: write the register address, then read with a repeated start
+// (GD32: needs the Wire fixes of the core set in platformio.ini).
 
 class ImuBus{
   public:
